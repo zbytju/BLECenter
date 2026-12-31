@@ -1,0 +1,2 @@
+-keep class com.blecenter.app.shizuku.** { *; }
+-keep class rikka.shizuku.** { *; }
