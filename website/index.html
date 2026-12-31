@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="BLE中心 (BLECenter) — 纯离线零网络权限的 Android 统一蓝牙近场防丢与空间锚点中枢：融合四通道手机防丢、耳机盒双轨守护、空间锚点无感控 Wi-Fi、iBeacon/Eddystone 随身物品防丢、离场自动点名与近场寻物雷达。" />
+  <meta property="og:title" content="BLE中心 BLECenter — 蓝牙防丢与空间锚点，一处统御" />
+  <meta property="og:description" content="单进程 · 单 Shizuku · 统一硬件过滤扫描器 · 手机防丢 / 耳机盒双轨 / 空间无感控网 / 物品点名 / 近场雷达六合一，纯离线零网络权限。" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%230B1324'/%3E%3Ccircle cx='54' cy='54' r='38' fill='none' stroke='%23264C92' stroke-width='2.2'/%3E%3Ccircle cx='54' cy='54' r='26' fill='none' stroke='%232563EB' stroke-width='2.4'/%3E%3Ccircle cx='54' cy='54' r='15' fill='%23162E5C'/%3E%3Cpath fill='none' stroke='%2360A5FA' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round' d='M47 42L61 54L54 61V35L61 42L47 54'/%3E%3Ccircle cx='78' cy='34' r='4.2' fill='%2334D399'/%3E%3Ccircle cx='31' cy='73' r='3.4' fill='%2338BDF8'/%3E%3C/svg%3E" />
+  <title>BLE中心 BLECenter — 蓝牙防丢与空间锚点，一处统御</title>
+  <script>document.documentElement.classList.add('js-anim');</script>
+
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --bg-subtle: #f5f5f7;
+      --bg-card: rgba(255, 255, 255, 0.8);
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #86868b;
+      --border-hairline: rgba(0, 0, 0, 0.08);
+      --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-card-hover: 0 14px 40px rgba(0, 0, 0, 0.07), 0 2px 6px rgba(0, 0, 0, 0.04);
+      --shadow-phone: 0 36px 80px -18px rgba(11, 19, 36, 0.3), 0 12px 30px -10px rgba(37, 99, 235, 0.2);
+      --apple-blue: #0071e3;
+      --aurora-gradient: linear-gradient(135deg, #2563eb 0%, #0284c7 48%, #10b981 100%);
+      --radius-bento: 28px;
+      --radius-pill: 9999px;
+      --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1.24, 0.36, 1);
+      --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+    }
+    body { background-color: var(--bg-page); color: var(--text-primary); line-height: 1.5; overflow-x: hidden; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em; padding: 2px 6px; border-radius: 6px;
+      background: rgba(37, 99, 235, 0.09); color: #1d4ed8;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100; height: 54px;
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background 0.3s ease;
+    }
+    .navbar-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; letter-spacing: -0.015em; }
+    .brand-icon { width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25); object-fit: cover; }
+    .brand-sub { font-size: 12px; font-weight: 500; color: var(--text-tertiary); margin-left: -2px; }
+    .nav-right { display: flex; align-items: center; gap: 22px; }
+    .nav-links { display: flex; align-items: center; gap: 20px; font-size: 13px; color: var(--text-secondary); }
+    .nav-links a { transition: color 0.2s ease; }
+    .nav-links a:hover { color: var(--text-primary); }
+    .nav-cta {
+      display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 14px;
+      border-radius: var(--radius-pill); background: var(--text-primary); color: #ffffff;
+      font-size: 12px; font-weight: 500; letter-spacing: -0.01em;
+      transition: transform 0.25s var(--ease-apple), background 0.2s ease;
+    }
+    .nav-cta:hover { background: #000000; transform: translateY(-0.5px); }
+    .nav-cta:active { transform: scale(0.97); }
+
+    /* WeChat Banner */
+    .wechat-banner {
+      display: none; position: fixed; top: 54px; left: 0; right: 0; z-index: 95;
+      background: rgba(29, 29, 31, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: #ffffff; padding: 10px 20px; font-size: 13px; text-align: center;
+    }
+    .wechat-banner.is-visible { display: block; }
+    .wechat-banner strong { color: #60a5fa; font-weight: 600; }
+
+    /* Hero */
+    .hero {
+      position: relative; padding: 112px 0 88px; overflow: hidden;
+      background: radial-gradient(920px 520px at 78% 18%, rgba(37, 99, 235, 0.11), transparent 65%),
+                  radial-gradient(640px 420px at 88% 70%, rgba(16, 185, 129, 0.09), transparent 65%),
+                  radial-gradient(680px 420px at 12% 24%, rgba(56, 189, 248, 0.07), transparent 65%),
+                  #ffffff;
+    }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); align-items: center; gap: 48px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+      border-radius: var(--radius-pill); background: rgba(245, 245, 247, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.06); font-size: 12.5px; font-weight: 500;
+      color: var(--text-secondary); margin-bottom: 22px; backdrop-filter: blur(8px);
+    }
+    .hero-eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--aurora-gradient); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2); }
+    .hero-title { font-size: clamp(40px, 5.2vw, 64px); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; color: var(--text-primary); margin-bottom: 22px; }
+    .aurora-text { background: var(--aurora-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-subtitle { font-size: clamp(16px, 1.6vw, 19px); line-height: 1.64; color: var(--text-secondary); max-width: 520px; margin-bottom: 34px; letter-spacing: -0.01em; }
+
+    /* Download Block */
+    .download-block { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .download-block.centered { align-items: center; text-align: center; }
+    .btn-primary {
+      position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      height: 54px; padding: 0 30px; border-radius: var(--radius-pill); background: var(--text-primary); color: #ffffff;
+      font-size: 16px; font-weight: 600; letter-spacing: -0.015em;
+      box-shadow: 0 10px 28px rgba(29, 29, 31, 0.18), 0 1px 2px rgba(0, 0, 0, 0.12);
+      transition: transform 0.36s var(--ease-spring), box-shadow 0.36s var(--ease-expo-out), background 0.2s ease;
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.26) 48%, transparent 74%);
+      transform: translateX(-140%); pointer-events: none;
+    }
+    .btn-primary:hover::after, .btn-primary.sheen-run::after { animation: btnSheen 1.1s var(--ease-expo-out) forwards; }
+    @keyframes btnSheen { from { transform: translateX(-140%); } to { transform: translateX(140%); } }
+    .btn-primary:hover { background: #000000; transform: translateY(-2px); box-shadow: 0 16px 36px rgba(29, 29, 31, 0.22), 0 2px 6px rgba(0, 0, 0, 0.12); }
+    .btn-primary:active { transform: translateY(0) scale(0.985); }
+    .btn-primary svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .download-meta { font-size: 13px; color: var(--text-tertiary); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .download-meta .sep { opacity: 0.45; }
+    .backup-row { font-size: 12.5px; color: var(--text-tertiary); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -2px; }
+    .download-block.centered .backup-row { justify-content: center; }
+    .backup-link { font-size: 12.5px; color: var(--apple-blue); font-weight: 500; padding: 2px 6px; border-radius: 6px; transition: background 0.18s ease, color 0.18s ease; }
+    .backup-link:hover { text-decoration: underline; background: rgba(0, 113, 227, 0.08); }
+
+    .hero-highlights {
+      display: flex; flex-wrap: wrap; gap: 16px 22px; margin-top: 34px; padding-top: 24px;
+      border-top: 1px solid var(--border-hairline); max-width: 520px;
+    }
+    .hero-highlight-item { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+    .hero-highlight-item svg { width: 15px; height: 15px; color: #2563eb; flex-shrink: 0; }
+
+    /* Interactive Precision Radar Phone Mockup */
+    .mockup-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; position: relative; }
+    .mockup-controls {
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+      padding: 6px 10px; border-radius: var(--radius-pill);
+      background: rgba(245, 245, 247, 0.9); border: 1px solid var(--border-hairline); backdrop-filter: blur(12px);
+    }
+    .ctrl-pill {
+      font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: var(--radius-pill);
+      color: var(--text-secondary); transition: all 0.22s var(--ease-apple);
+    }
+    .ctrl-pill.is-active { background: #ffffff; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+    .ctrl-pill.is-action { color: #2563eb; background: rgba(37, 99, 235, 0.11); }
+    .ctrl-pill.is-action:hover { background: rgba(37, 99, 235, 0.2); }
+
+    .phone-frame {
+      width: 326px; height: 656px; border-radius: 48px; padding: 10px;
+      background: linear-gradient(155deg, #f2f2f7 0%, #d8d9df 45%, #e9eaef 100%);
+      box-shadow: var(--shadow-phone), inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -1px 2px rgba(0, 0, 0, 0.15);
+      position: relative;
+    }
+    .phone-frame::before { content: ""; position: absolute; inset: 3px; border-radius: 45px; border: 1px solid rgba(255, 255, 255, 0.72); pointer-events: none; }
+    .phone-bezel { width: 100%; height: 100%; border-radius: 39px; background: #070b14; padding: 5px; overflow: hidden; position: relative; }
+    .phone-screen {
+      width: 100%; height: 100%; border-radius: 34px; position: relative; overflow: hidden;
+      background: #08101f; color: #f1f5f9; display: flex; flex-direction: column;
+    }
+    .p-orb { position: absolute; border-radius: 50%; filter: blur(42px); pointer-events: none; opacity: 0.48; }
+    .p-orb-1 { width: 190px; height: 190px; top: -50px; left: -35px; background: rgba(37, 99, 235, 0.42); animation: orbFloatA 9s ease-in-out infinite; }
+    .p-orb-2 { width: 150px; height: 150px; top: 200px; right: -45px; background: rgba(16, 185, 129, 0.25); animation: orbFloatB 11s ease-in-out infinite; }
+    .p-orb-3 { width: 140px; height: 140px; bottom: 50px; left: -25px; background: rgba(56, 189, 248, 0.26); animation: orbFloatA 13s ease-in-out infinite reverse; }
+
+    .p-statusbar {
+      position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px 8px; font-size: 11px; font-weight: 600; color: #e2e8f0;
+    }
+    .p-island { width: 78px; height: 22px; border-radius: 99px; background: #030712; }
+    .p-content { position: relative; z-index: 3; flex: 1; padding: 6px 14px 72px; overflow: hidden; }
+    .p-view { display: none; flex-direction: column; gap: 10px; }
+    .p-view.is-active { display: flex; }
+
+    .p-card {
+      background: rgba(15, 25, 45, 0.9);
+      border: 1px solid rgba(96, 165, 250, 0.16);
+      border-radius: 20px; padding: 12px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+    }
+    .p-hero-card {
+      background: linear-gradient(145deg, rgba(16, 36, 68, 0.96) 0%, rgba(12, 52, 86, 0.86) 100%);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 22px; padding: 14px 15px;
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.22);
+      transition: border-color 0.35s ease, background 0.35s ease;
+    }
+    .p-hero-card.is-alert {
+      background: linear-gradient(145deg, rgba(45, 20, 32, 0.95) 0%, rgba(30, 27, 46, 0.92) 100%);
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+    .p-badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 600;
+      padding: 3px 9px; border-radius: 99px; background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
+    }
+    .p-badge.is-amber { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .p-badge.is-blue { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .p-dot-live { width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28); }
+    .p-dot-live.is-amber { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3); }
+
+    .p-title-lg { font-size: 16px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; color: #f8fafc; }
+    .p-sub-sm { font-size: 11px; color: #94a3b8; margin-top: 3px; line-height: 1.4; }
+    .p-pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+    .p-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600;
+      padding: 3px 8px; border-radius: 99px; background: rgba(7, 15, 29, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.18); color: #e2e8f0;
+    }
+    .p-pill-dot { width: 5px; height: 5px; border-radius: 50%; background: #10b981; }
+    .p-pill-dot.is-blue { background: #60a5fa; }
+    .p-pill-dot.is-amber { background: #f59e0b; }
+
+    .p-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .p-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .p-mini-tile {
+      background: rgba(15, 25, 45, 0.9); border: 1px solid rgba(96, 165, 250, 0.15);
+      border-radius: 16px; padding: 10px 11px;
+    }
+    .p-mini-k { font-size: 10px; color: #94a3b8; font-weight: 600; }
+    .p-mini-v { font-size: 13.5px; font-weight: 700; color: #f8fafc; margin-top: 3px; }
+    .p-mini-s { font-size: 10px; color: #34d399; margin-top: 2px; }
+    .p-mini-s.is-amber { color: #fbbf24; }
+
+    .p-item-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.12); }
+    .p-item-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .p-item-name { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+    .p-item-meta { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .p-status-tag { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: rgba(16, 185, 129, 0.16); color: #34d399; white-space: nowrap; }
+    .p-status-tag.is-blue { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+    .p-status-tag.is-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .p-status-tag.is-muted { background: rgba(100, 116, 139, 0.22); color: #94a3b8; }
+
+    .p-sim-btn {
+      width: 100%; padding: 10px 12px; border-radius: 14px; font-size: 11.5px; font-weight: 600;
+      color: #061428; background: linear-gradient(135deg, #60a5fa, #34d399);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28); transition: transform 0.2s ease;
+    }
+    .p-sim-btn:active { transform: scale(0.97); }
+
+    /* Radar Canvas Visual inside Phone */
+    .p-radar-box {
+      position: relative; height: 158px; display: grid; place-items: center;
+      border-radius: 18px; background: radial-gradient(circle at center, rgba(37, 99, 235, 0.22), rgba(8, 16, 31, 0.85) 70%);
+      border: 1px solid rgba(96, 165, 250, 0.2); overflow: hidden;
+    }
+    .p-radar-ring {
+      position: absolute; border-radius: 50%; border: 1px solid rgba(96, 165, 250, 0.26);
+    }
+    .p-radar-ring.r1 { width: 136px; height: 136px; }
+    .p-radar-ring.r2 { width: 92px; height: 92px; border-color: rgba(56, 189, 248, 0.38); }
+    .p-radar-ring.r3 { width: 48px; height: 48px; background: rgba(52, 211, 153, 0.16); border-color: rgba(52, 211, 153, 0.55); }
+    .p-radar-pulse {
+      position: absolute; width: 48px; height: 48px; border-radius: 50%;
+      border: 2px solid rgba(52, 211, 153, 0.65); animation: radarPing 2.2s ease-out infinite;
+    }
+    @keyframes radarPing {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(2.8); opacity: 0; }
+    }
+    .p-radar-center { position: relative; z-index: 2; text-align: center; }
+    .p-radar-dbm { font-size: 22px; font-weight: 800; letter-spacing: -0.04em; color: #f8fafc; }
+    .p-radar-dist { font-size: 11px; font-weight: 600; color: #34d399; }
+    .p-slider { width: 100%; accent-color: #38bdf8; cursor: pointer; margin-top: 6px; }
+
+    /* Bottom Dock inside Phone (4 key showcase tabs) */
+    .p-dock {
+      position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 10; height: 54px;
+      border-radius: 22px; background: rgba(15, 25, 45, 0.94);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(96, 165, 250, 0.18);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+      display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; padding: 0 6px;
+    }
+    .p-nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 600; color: #64748b; height: 42px; border-radius: 14px; transition: all 0.22s ease; }
+    .p-nav-btn svg { width: 16px; height: 16px; }
+    .p-nav-btn.is-active { color: #60a5fa; background: rgba(59, 130, 246, 0.16); }
+
+    .p-phone-toast {
+      position: absolute; top: 44px; left: 50%; transform: translate(-50%, -10px); z-index: 20;
+      padding: 6px 12px; border-radius: 99px; background: rgba(15, 23, 42, 0.95); color: #e0f2fe;
+      border: 1px solid rgba(96, 165, 250, 0.38); font-size: 10.5px; font-weight: 500;
+      white-space: nowrap; opacity: 0; pointer-events: none; transition: all 0.25s var(--ease-apple);
+    }
+    .p-phone-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Bento Features */
+    .features-section { padding: 92px 0; background: var(--bg-subtle); }
+    .section-head { max-width: 680px; margin: 0 auto 52px; text-align: center; }
+    .section-kicker {
+      font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+      background: var(--aurora-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+    .section-title { font-size: clamp(30px, 3.8vw, 44px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 14px; }
+    .section-desc { font-size: 16.5px; color: var(--text-secondary); line-height: 1.6; }
+
+    .bento-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+    .bento-card {
+      background: var(--bg-card); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.92); box-shadow: var(--shadow-card);
+      border-radius: var(--radius-bento); padding: 30px; display: flex; flex-direction: column;
+      justify-content: space-between; gap: 20px; position: relative; overflow: hidden;
+      transition: transform 0.35s var(--ease-apple), box-shadow 0.35s ease;
+    }
+    .bento-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover); }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-4 { grid-column: span 4; }
+    .span-12 { grid-column: span 12; }
+
+    .bento-icon {
+      width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center;
+      margin-bottom: 14px; background: #f5f5f7; border: 1px solid rgba(0, 0, 0, 0.05); color: var(--text-primary);
+    }
+    .bento-icon.is-blue { background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(56, 189, 248, 0.15)); color: #2563eb; }
+    .bento-icon.is-emerald { background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(14, 165, 233, 0.14)); color: #059669; }
+    .bento-icon.is-amber { background: linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(234, 88, 12, 0.14)); color: #d97706; }
+    .bento-icon.is-violet { background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15)); color: #5856d6; }
+    .bento-icon svg { width: 22px; height: 22px; }
+    .bento-title { font-size: 21px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; margin-bottom: 8px; }
+    .bento-text { font-size: 14.5px; line-height: 1.66; color: var(--text-secondary); }
+
+    .visual-box {
+      padding: 16px; border-radius: 18px;
+      background: linear-gradient(145deg, rgba(239, 246, 255, 0.96), rgba(255, 255, 255, 0.92));
+      border: 1px solid rgba(37, 99, 235, 0.14); display: flex; flex-direction: column; gap: 12px;
+    }
+    .model-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .model-pill {
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: var(--radius-pill);
+      background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.07); color: var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+    .model-pill.is-featured { background: var(--aurora-gradient); color: #ffffff; border-color: transparent; }
+    .sync-strip {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 12px; color: var(--text-secondary); padding-top: 10px; border-top: 1px solid rgba(0, 0, 0, 0.06);
+    }
+    .sync-ok { display: inline-flex; align-items: center; gap: 6px; color: #059669; font-weight: 600; }
+    .sync-ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18); }
+
+    .arch-card { background: linear-gradient(150deg, #ffffff 0%, #f1f5fb 100%); }
+    .metric-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .metric-box { padding: 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(0, 0, 0, 0.06); }
+    .metric-box strong { display: block; font-size: 19px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; }
+    .metric-box span { font-size: 11.5px; color: var(--text-tertiary); }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .soft-tag { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.04); color: var(--text-secondary); }
+
+    .privacy-strip { flex-direction: row; align-items: center; justify-content: space-between; gap: 28px; padding: 28px 34px; }
+    .privacy-left { max-width: 450px; }
+    .privacy-pills { display: grid; grid-template-columns: repeat(2, minmax(175px, 1fr)); gap: 10px; }
+    .privacy-pill {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 15px;
+      background: #ffffff; border: 1px solid rgba(0, 0, 0, 0.06); font-size: 13px; font-weight: 600; color: var(--text-primary);
+    }
+    .privacy-pill span { display: block; font-size: 11px; font-weight: 400; color: var(--text-tertiary); }
+    .privacy-pill-icon { width: 30px; height: 30px; border-radius: 9px; background: #f5f5f7; display: grid; place-items: center; flex-shrink: 0; color: #2563eb; }
+    .privacy-pill-icon svg { width: 15px; height: 15px; }
+
+    /* Download & Footer */
+    .download-section {
+      padding: 96px 0 84px; text-align: center;
+      background: radial-gradient(640px 320px at 50% 25%, rgba(37, 99, 235, 0.09), transparent 70%), #ffffff;
+    }
+    .download-app-icon { width: 78px; height: 78px; border-radius: 20px; box-shadow: 0 16px 36px rgba(37, 99, 235, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08); margin-bottom: 24px; object-fit: cover; }
+    .download-title { font-size: clamp(28px, 3.6vw, 42px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 12px; }
+    .download-sub { font-size: 16px; color: var(--text-secondary); margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto; }
+
+    .footer { border-top: 1px solid var(--border-hairline); background: var(--bg-subtle); padding: 26px 0 34px; font-size: 12.5px; color: var(--text-tertiary); }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .footer-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .footer-links a:hover { color: var(--text-primary); }
+
+    /* Toast & WeChat Modal */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); z-index: 200;
+      padding: 12px 20px; border-radius: var(--radius-pill); background: rgba(29, 29, 31, 0.92);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #ffffff;
+      font-size: 13.5px; font-weight: 500; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+      opacity: 0; pointer-events: none; max-width: calc(100vw - 32px); text-align: center;
+      transition: opacity 0.28s ease, transform 0.32s var(--ease-apple);
+    }
+    .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+    .wechat-modal {
+      position: fixed; inset: 0; z-index: 250; background: rgba(17, 18, 22, 0.62);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: flex-start; justify-content: flex-end; padding: 18px 20px;
+    }
+    .wechat-modal.is-open { display: flex; }
+    .wechat-modal-card { background: #ffffff; color: var(--text-primary); border-radius: 22px; padding: 20px 22px; max-width: 300px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); text-align: left; }
+    .wechat-modal-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .wechat-modal-card p { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 14px; }
+    .wechat-modal-close { width: 100%; height: 36px; border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+
+    /* Motion */
+    .line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+    .line-inner { display: inline-block; will-change: transform, opacity; }
+    .phone-stage-wrap { perspective: 1400px; transform-style: preserve-3d; }
+    .phone-tilt-layer { will-change: transform; transform-style: preserve-3d; transition: transform 0.55s var(--ease-expo-out); }
+    @keyframes orbFloatA { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(14px, 12px, 0) scale(1.08); } }
+    @keyframes orbFloatB { 0%, 100% { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(-12px, 14px, 0) scale(0.94); } }
+    .p-view.is-active > * { animation: phoneCardRise 0.6s var(--ease-expo-out) both; }
+    .p-view.is-active > *:nth-child(2) { animation-delay: 60ms; }
+    .p-view.is-active > *:nth-child(3) { animation-delay: 120ms; }
+    @keyframes phoneCardRise {
+      0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.965); filter: blur(4px); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    }
+    .js-anim .navbar { opacity: 0; transform: translate3d(0, -18px, 0); transition: opacity 0.8s var(--ease-expo-out), transform 0.85s var(--ease-expo-out), background 0.3s ease; }
+    .js-anim.hero-entered .navbar { opacity: 1; transform: translate3d(0, 0, 0); }
+    .js-anim .line-inner { opacity: 0; transform: translate3d(0, 114%, 0) skewY(2.2deg); filter: blur(6px); transition: transform 1.05s var(--ease-expo-out) var(--d, 0ms), opacity 0.72s var(--ease-soft) var(--d, 0ms), filter 0.85s var(--ease-expo-out) var(--d, 0ms); }
+    .js-anim.hero-entered .line-inner { opacity: 1; transform: translate3d(0, 0, 0) skewY(0deg); filter: blur(0); }
+    .js-anim .hero-anim { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.965); filter: blur(8px); will-change: transform, opacity, filter; transition: transform 0.96s var(--ease-expo-out) var(--d, 0ms), opacity 0.72s var(--ease-soft) var(--d, 0ms), filter 0.84s var(--ease-expo-out) var(--d, 0ms); }
+    .js-anim .hero-anim.is-spring { transition: transform 1.02s var(--ease-spring) var(--d, 0ms), opacity 0.7s var(--ease-soft) var(--d, 0ms), filter 0.8s var(--ease-expo-out) var(--d, 0ms); }
+    .js-anim.hero-entered .hero-anim { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    .js-anim .phone-enter { opacity: 0; transform: translate3d(0, 74px, 0) scale(0.89) rotateX(11deg) rotateY(-8deg); filter: blur(7px); will-change: transform, opacity, filter; transition: transform 1.32s var(--ease-expo-out) 220ms, opacity 0.88s var(--ease-soft) 220ms, filter 1.05s var(--ease-expo-out) 220ms; }
+    .js-anim.hero-entered .phone-enter { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotateX(0deg) rotateY(0deg); filter: blur(0); }
+    .js-anim .reveal { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.958); filter: blur(8px); will-change: transform, opacity, filter; transition: transform 1.04s var(--ease-expo-out) var(--stagger, 0ms), opacity 0.78s var(--ease-soft) var(--stagger, 0ms), filter 0.9s var(--ease-expo-out) var(--stagger, 0ms), box-shadow 0.35s ease; }
+    .js-anim .reveal.reveal-spring { transform: translate3d(0, 36px, 0) scale(0.76); transition: transform 1.08s var(--ease-spring) var(--stagger, 0ms), opacity 0.72s var(--ease-soft) var(--stagger, 0ms), filter 0.86s var(--ease-expo-out) var(--stagger, 0ms); }
+    .js-anim .reveal.is-in { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+    .js-anim .bento-card.reveal.is-in:hover { transform: translate3d(0, -4px, 0) scale(1.004); transition-delay: 0ms; transition-duration: 0.38s; }
+    .js-anim .bento-card .cascade-item { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.92); transition: transform 0.72s var(--ease-spring) calc(var(--stagger, 0ms) + 220ms + var(--ci, 0) * 55ms), opacity 0.55s var(--ease-soft) calc(var(--stagger, 0ms) + 220ms + var(--ci, 0) * 55ms); }
+    .js-anim .bento-card.is-in .cascade-item { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    .parallax-layer { will-change: transform; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .js-anim .navbar, .js-anim .line-inner, .js-anim .hero-anim, .js-anim .phone-enter, .js-anim .reveal, .js-anim .bento-card .cascade-item {
+        opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; animation: none !important;
+      }
+      .p-orb-1, .p-orb-2, .p-orb-3, .p-radar-pulse, .p-view.is-active > * { animation: none !important; }
+      html { scroll-behavior: auto; }
+    }
+    @media (max-width: 960px) {
+      .hero { padding: 96px 0 68px; }
+      .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 44px; }
+      .hero-subtitle, .hero-highlights { margin-left: auto; margin-right: auto; }
+      .download-block { align-items: center; text-align: center; }
+      .hero-highlights { justify-content: center; }
+      .span-7, .span-5, .span-6, .span-4, .span-12 { grid-column: span 12; }
+      .privacy-strip { flex-direction: column; align-items: flex-start; }
+      .privacy-pills { width: 100%; }
+    }
+    @media (max-width: 600px) {
+      .nav-links { display: none; }
+      .container { padding: 0 18px; }
+      .phone-frame { width: 304px; height: 616px; }
+      .features-section { padding: 72px 0; }
+      .bento-card, .privacy-strip { padding: 24px; border-radius: 24px; }
+      .privacy-pills { grid-template-columns: 1fr; }
+      .footer-inner { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a href="#" class="brand" aria-label="BLE中心首页">
+        <img class="brand-icon" data-app-icon alt="BLE中心图标" />
+        <span>BLE中心</span>
+        <span class="brand-sub">BLECenter</span>
+      </a>
+      <div class="nav-right">
+        <nav class="nav-links" aria-label="页面导航">
+          <a data-hub-link href="#" rel="noopener noreferrer">← 作品集</a>
+          <a href="#preview">交互体验</a>
+          <a href="#features">六大能力</a>
+          <a href="#download">获取应用</a>
+          <a data-github-link href="#" target="_blank" rel="noopener noreferrer">GitHub 开源</a>
+        </nav>
+        <button type="button" class="nav-cta" data-download="direct">立即下载</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="wechatBanner" class="wechat-banner" role="status">
+    检测到微信/QQ 内置浏览器，请点击右上角 <strong>···</strong> 选择 <strong>在浏览器打开</strong> 以下载 APK
+  </div>
+
+  <main>
+    <section class="hero" id="preview">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow hero-anim is-spring" style="--d: 70ms;">
+            <span class="hero-eyebrow-dot"></span>
+            <span><span data-bind="versionTag">v1.0.1</span> 正式发布 · 纯离线零网络权限 · 六合一蓝牙中枢</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span class="line-mask"><span class="line-inner" style="--d: 150ms;">蓝牙防丢与空间锚点，</span></span>
+            <span class="line-mask"><span class="line-inner" style="--d: 260ms;">一处<span class="aurora-text">统御。</span></span></span>
+          </h1>
+
+          <p class="hero-subtitle hero-anim" style="--d: 370ms;">
+            将四通道手机防丢、耳机盒双轨守护、空间锚点静默控 Wi-Fi、通用 iBeacon / Eddystone 随身物品防丢、离场自动点名与近场寻物雷达融为单进程统一中枢——只开一套硬件过滤扫描器与单一 Shizuku 通道，更省电、零冲突、全联动。
+          </p>
+
+          <div class="download-block hero-anim is-spring" style="--d: 480ms;">
+            <button type="button" id="heroPrimaryBtn" class="btn-primary" data-download="direct">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" />
+              </svg>
+              <span>立即下载 Android 版</span>
+            </button>
+
+            <div class="download-meta tabular-nums">
+              <span data-bind="versionTag">v1.0.1</span>
+              <span class="sep">·</span>
+              <span data-bind="fileSize">43 MB</span>
+              <span class="sep">·</span>
+              <span data-bind="minAndroid">Android 10.0+</span>
+              <span class="sep">·</span>
+              <span>MIT 开源 · 零网络权限</span>
+            </div>
+
+            <div class="backup-row">
+              <span>下载较慢？</span>
+              <button type="button" class="backup-link" data-download="backup">使用备用直链下载</button>
+            </div>
+          </div>
+
+          <div class="hero-highlights">
+            <span class="hero-highlight-item hero-anim" style="--d: 600ms;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              单进程统一硬件过滤
+            </span>
+            <span class="hero-highlight-item hero-anim" style="--d: 690ms;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              空间控网 × 离场点名
+            </span>
+            <span class="hero-highlight-item hero-anim" style="--d: 780ms;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              附 macOS / ESP32 信标
+            </span>
+          </div>
+        </div>
+
+        <div class="mockup-stage">
+          <div class="mockup-controls hero-anim is-spring" style="--d: 320ms;">
+            <button type="button" class="ctrl-pill is-active" data-goto-view="hub">中枢总览</button>
+            <button type="button" class="ctrl-pill" data-goto-view="personal">随身物品</button>
+            <button type="button" class="ctrl-pill" data-goto-view="space">空间锚点</button>
+            <button type="button" class="ctrl-pill" data-goto-view="radar">寻物雷达</button>
+            <button type="button" class="ctrl-pill is-action" id="toggleSceneTopBtn">演示离场点名</button>
+          </div>
+
+          <div class="phone-stage-wrap">
+            <div class="parallax-layer" id="mockupParallax">
+              <div class="phone-enter">
+                <div class="phone-tilt-layer" id="phoneTiltLayer">
+                  <div class="phone-frame">
+                    <div class="phone-bezel">
+                      <div class="phone-screen" id="phoneScreen">
+                        <div class="p-orb p-orb-1"></div>
+                        <div class="p-orb p-orb-2"></div>
+                        <div class="p-orb p-orb-3"></div>
+
+                        <div class="p-statusbar">
+                          <span class="tabular-nums">9:41</span>
+                          <div class="p-island" aria-hidden="true"></div>
+                          <span id="phoneNetBadge" style="font-size:10px;">Wi-Fi · 96%</span>
+                        </div>
+
+                        <div id="phoneToast" class="p-phone-toast">统一守护引擎运行中</div>
+
+                        <div class="p-content">
+                          <!-- View 1: 中枢总览 -->
+                          <div class="p-view is-active" data-view="hub">
+                            <div class="p-hero-card" id="hubHeroCard">
+                              <div class="p-row">
+                                <span class="p-badge" id="hubBadge"><span class="p-dot-live" id="hubDot"></span><span id="hubBadgeText">统一守护 · 安全空间在场</span></span>
+                                <span style="font-size:10px;color:#94a3b8;" class="tabular-nums">3 过滤槽</span>
+                              </div>
+                              <div class="p-title-lg" id="hubTitle">在场：桌面空间锚点</div>
+                              <div class="p-sub-sm" id="hubSummary">Shizuku 已静默开 Wi-Fi · 随身物品与合盖耳机盒自动豁免</div>
+                              <div class="p-pill-row">
+                                <span class="p-pill"><span class="p-pill-dot" id="hubWifiDot"></span><span id="hubWifiText">Wi-Fi 开 · Office-5G</span></span>
+                                <span class="p-pill"><span class="p-pill-dot is-blue"></span><span>Shizuku 已就绪</span></span>
+                              </div>
+                            </div>
+
+                            <div class="p-grid-2">
+                              <div class="p-mini-tile">
+                                <div class="p-mini-k">手机防丢</div>
+                                <div class="p-mini-v">手表已连</div>
+                                <div class="p-mini-s">四通道守护中</div>
+                              </div>
+                              <div class="p-mini-tile">
+                                <div class="p-mini-k">耳机盒双轨</div>
+                                <div class="p-mini-v">在身 -56 dBm</div>
+                                <div class="p-mini-s" id="hubCaseSub">安全空间豁免</div>
+                              </div>
+                              <div class="p-mini-tile">
+                                <div class="p-mini-k">随身物品池</div>
+                                <div class="p-mini-v tabular-nums" id="hubItemVal">3 / 3 在身</div>
+                                <div class="p-mini-s" id="hubItemSub">钥匙 · 背包 · 工牌</div>
+                              </div>
+                              <div class="p-mini-tile">
+                                <div class="p-mini-k">离场自动点名</div>
+                                <div class="p-mini-v" id="hubRollVal">待命触发</div>
+                                <div class="p-mini-s" id="hubRollSub">离开即 5s 复核</div>
+                              </div>
+                            </div>
+
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:7px;">
+                                <span style="font-size:11.5px;font-weight:700;">跨模块联动演练</span>
+                                <span style="font-size:10px;color:#94a3b8;">空间 × 随身</span>
+                              </div>
+                              <button type="button" class="p-sim-btn" id="toggleSceneBtn">模拟离开空间 → 关 Wi-Fi 并出门点名</button>
+                            </div>
+                          </div>
+
+                          <!-- View 2: 随身物品 -->
+                          <div class="p-view" data-view="personal">
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:6px;">
+                                <span style="font-size:12px;font-weight:700;">随身物品信标池</span>
+                                <span style="font-size:10px;color:#60a5fa;font-weight:600;">iBeacon / Eddystone</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🔑 门禁钥匙（出门必带）</div>
+                                  <div class="p-item-meta tabular-nums" id="itemKeyMeta">iBeacon · -54 dBm · 电量 92%</div>
+                                </div>
+                                <span class="p-status-tag" id="itemKeyTag">在身</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🎒 通勤背包（出门必带）</div>
+                                  <div class="p-item-meta tabular-nums" id="itemBagMeta">Eddystone · -62 dBm · 上次：桌面</div>
+                                </div>
+                                <span class="p-status-tag" id="itemBagTag">在身</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🎧 耳机充电盒（双轨守护）</div>
+                                  <div class="p-item-meta">戴耳机走耳机 TTS · 合盖整盒守护</div>
+                                </div>
+                                <span class="p-status-tag is-blue">双轨就绪</span>
+                              </div>
+                            </div>
+
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:6px;">
+                                <span style="font-size:12px;font-weight:700;">手机防丢 · 四通道监控</span>
+                                <span class="p-status-tag">1/1 已连</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">⌚ 智能手表（主监控）</div>
+                                  <div class="p-item-meta">GATT + BQR 2s 轮询 + 经典 SDP 心跳</div>
+                                </div>
+                                <span class="p-status-tag tabular-nums">-59 dBm</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- View 3: 空间锚点 -->
+                          <div class="p-view" data-view="space">
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:6px;">
+                                <span style="font-size:12px;font-weight:700;">空间锚点与三合一能力标签</span>
+                                <span style="font-size:10px;color:#34d399;font-weight:600;">OR 多锚点</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🖥️ 桌面信标（mac-beacon）</div>
+                                  <div class="p-item-meta">控 Wi-Fi · 安全空间 · 离场点名</div>
+                                </div>
+                                <span class="p-status-tag" id="spaceDeskTag">在场 -57</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🏠 门厅 USB 信标（ESP32-C3）</div>
+                                  <div class="p-item-meta">控 Wi-Fi · 离场自动点名</div>
+                                </div>
+                                <span class="p-status-tag is-muted">待命</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">🚗 车载蓝牙锚点</div>
+                                  <div class="p-item-meta">仅安全空间豁免（不控 Wi-Fi）</div>
+                                </div>
+                                <span class="p-status-tag is-muted">未连接</span>
+                              </div>
+                            </div>
+
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:6px;">
+                                <span style="font-size:12px;font-weight:700;">Shizuku 静默控网保护</span>
+                                <span class="p-status-tag">UID 2000</span>
+                              </div>
+                              <div class="p-item-row">
+                                <div>
+                                  <div class="p-item-name">方向性手动冷静期 + 通话补关</div>
+                                  <div class="p-item-meta">掉线显式提示 · 恢复自动补切 Wi-Fi</div>
+                                </div>
+                                <span class="p-status-tag is-blue">已开启</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- View 4: 近场寻物雷达 -->
+                          <div class="p-view" data-view="radar">
+                            <div class="p-card">
+                              <div class="p-row" style="margin-bottom:8px;">
+                                <div>
+                                  <div style="font-size:12.5px;font-weight:700;">🔑 门禁钥匙 · 近场雷达</div>
+                                  <div style="font-size:10px;color:#94a3b8;">上次见于：桌面空间锚点 · CR2032 92%</div>
+                                </div>
+                                <span class="p-status-tag is-blue">高速扫描</span>
+                              </div>
+
+                              <div class="p-radar-box">
+                                <div class="p-radar-ring r1"></div>
+                                <div class="p-radar-ring r2"></div>
+                                <div class="p-radar-ring r3"></div>
+                                <div class="p-radar-pulse"></div>
+                                <div class="p-radar-center">
+                                  <div class="p-radar-dbm tabular-nums" id="radarDbm">-54 dBm</div>
+                                  <div class="p-radar-dist tabular-nums" id="radarDist">约 0.6 m · 就在手边</div>
+                                </div>
+                              </div>
+
+                              <div style="margin-top:10px;">
+                                <div class="p-row" style="font-size:10.5px;color:#94a3b8;">
+                                  <span>拖动模拟靠近 / 远离信标</span>
+                                  <span class="tabular-nums" id="radarFeedback">震动：极速脉冲</span>
+                                </div>
+                                <input type="range" min="-92" max="-44" value="-54" class="p-slider" id="radarSlider" aria-label="模拟 RSSI 信号强度" />
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="p-dock" role="tablist" aria-label="样机底部导航">
+                          <button type="button" class="p-nav-btn is-active" data-nav="hub">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span>中枢</span>
+                          </button>
+                          <button type="button" class="p-nav-btn" data-nav="personal">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5 17.5 17.5 12 23V1l5.5 5.5-11 11"/></svg>
+                            <span>随身</span>
+                          </button>
+                          <button type="button" class="p-nav-btn" data-nav="space">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                            <span>空间</span>
+                          </button>
+                          <button type="button" class="p-nav-btn" data-nav="radar">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><circle cx="12" cy="12" r="2"/></svg>
+                            <span>雷达</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features-section" id="features">
+      <div class="container">
+        <div class="section-head reveal" style="--stagger: 0ms;">
+          <div class="section-kicker">Six-In-One Architecture</div>
+          <h2 class="section-title">一次底层融合，六大场景协同。</h2>
+          <p class="section-desc">不再需要同时挂着多个蓝牙后台应用抢占扫描资源。BLE中心用单一常驻进程、单一 Shizuku 特权子进程与去重硬件过滤槽位，把手机防丢、耳机盒守护、空间控网与随身物品全部打通。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-7 reveal" style="--stagger: 0ms;">
+            <div>
+              <div class="bento-icon is-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <h3 class="bento-title">底层三归一 · 硬件过滤槽位去重</h3>
+              <p class="bento-text">
+                所有标准 Apple iBeacon 共享同一组 <code>0x004C / 0x02 0x15</code> 硬件过滤槽位，内存层再按 UUID / Major / Minor 精准分发，绑定十几枚信标也不挤爆蓝牙芯片槽位；单 Shizuku UID-2000 通道同时承载 Wi-Fi 静默控网与 2s 蓝牙底层 BQR 流式分析，并在断线时显式提示、恢复即自动补切。
+              </p>
+            </div>
+            <div class="visual-box">
+              <div class="model-pills">
+                <span class="model-pill is-featured cascade-item" style="--ci: 0;">单进程统一前台服务</span>
+                <span class="model-pill cascade-item" style="--ci: 1;">单 Shizuku AIDL 子进程</span>
+                <span class="model-pill cascade-item" style="--ci: 2;">iBeacon 单槽位共享</span>
+                <span class="model-pill cascade-item" style="--ci: 3;">Eddystone TLM 电量</span>
+                <span class="model-pill cascade-item" style="--ci: 4;">按需三级扫描仲裁</span>
+              </div>
+              <div class="sync-strip">
+                <span class="sync-ok">熄屏硬件过滤唤醒 · 无额外后台冲突</span>
+                <span>19 项核心逻辑单元测试覆盖</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="bento-card arch-card span-5 reveal" style="--stagger: 120ms;">
+            <div>
+              <div class="bento-icon is-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </div>
+              <h3 class="bento-title">四通道手机防丢 + 护喇叭警报</h3>
+              <p class="bento-text">
+                继承机守卫四通道架构（GATT + 随身信标 + Shizuku <code>Approach LSTO</code> + 经典 SDP 心跳 RTT），支持锁屏红屏强穿透警报、8ms 淡入淡出与 <code>-1.5 dBFS</code> 护扬声器限幅，以及跟随系统睡眠 / 勿扰模式的夜间双保险。
+              </p>
+            </div>
+            <div class="metric-row">
+              <div class="metric-box cascade-item" style="--ci: 0;"><strong>4 通道</strong><span>GATT / 信标 / BQR / SDP</span></div>
+              <div class="metric-box cascade-item" style="--ci: 1;"><strong>-1.5 dBFS</strong><span>护喇叭包络与散热间隙</span></div>
+            </div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--stagger: 0ms;">
+            <div>
+              <div class="bento-icon is-emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              </div>
+              <h3 class="bento-title">空间锚点与无感控网</h3>
+              <p class="bento-text">每个空间锚点独立勾选「自动控 Wi-Fi / 安全空间 / 离场点名」；无缝兼容 <code>mac-beacon</code> 与 <code>esp32-beacon</code>，支持三档预设、方向性冷静期、通话结束补关与 Wi-Fi 假死自愈。</p>
+            </div>
+            <div class="tag-row">
+              <span class="soft-tag">Shizuku 零弹窗</span>
+              <span class="soft-tag">RSSI 回滞</span>
+              <span class="soft-tag">恢复自动补切</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--stagger: 110ms;">
+            <div>
+              <div class="bento-icon is-violet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+              </div>
+              <h3 class="bento-title">耳机盒防遗落双轨守护</h3>
+              <p class="bento-text">戴耳机查空盒内置「10s 近场 / 10s 远场」两步差分探针，自动剥离耳机本体干扰并通过耳机内 TTS 语音闪避播报；合盖整盒防丢支持安全空间豁免与可选显著运动门控。</p>
+            </div>
+            <div class="tag-row">
+              <span class="soft-tag">两步差分探针</span>
+              <span class="soft-tag">耳机内 TTS 闪避</span>
+              <span class="soft-tag">合盖整盒守护</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-4 reveal" style="--stagger: 220ms;">
+            <div>
+              <div class="bento-icon is-blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </div>
+              <h3 class="bento-title">随身物品池 × 离场自动点名</h3>
+              <p class="bento-text">为钥匙、背包、工牌绑定 iBeacon / Eddystone 信标，无 GPS 自动记忆「上次所在空间」；离开指定空间瞬间升档高频扫描 5 秒，缺少必带物品即刻精准播报清单。</p>
+            </div>
+            <div class="tag-row">
+              <span class="soft-tag">先见在身防误报</span>
+              <span class="soft-tag">安全空间豁免</span>
+              <span class="soft-tag">5s 高频点名</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-6 reveal" style="--stagger: 0ms;">
+            <div>
+              <div class="bento-icon is-emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><circle cx="12" cy="12" r="2"/></svg>
+              </div>
+              <h3 class="bento-title">近场寻物雷达 · 冷热反馈</h3>
+              <p class="bento-text">点开任意物品或空间锚点即可切入高速扫描寻物雷达：同心脉冲视觉、实时 RSSI 折线波形、室内对数路径损耗距离估算、1m <code>TxPower</code> 校准滑块，搭配越近越急促的震动与蜂鸣反馈。</p>
+            </div>
+            <div class="tag-row">
+              <span class="soft-tag">实时 RSSI 曲线</span>
+              <span class="soft-tag">TxPower 距离校准</span>
+              <span class="soft-tag">CR2032 电量显示</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-6 reveal" style="--stagger: 110ms;">
+            <div>
+              <div class="bento-icon is-amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </div>
+              <h3 class="bento-title">配套发射端 + 8 层保活脚本</h3>
+              <p class="bento-text">同仓附带 <code>mac-beacon/</code>（macOS 原生 CoreBluetooth 开机常驻信标）与 <code>esp32-beacon/</code>（ESP32-C3 SuperMini 双模固件，插 USB 口免换电池），并提供 macOS / Linux / Windows 一键 ADB 满血放权脚本与 JSON 配置备份。</p>
+            </div>
+            <div class="tag-row">
+              <span class="soft-tag">mac-beacon 兼容</span>
+              <span class="soft-tag">ESP32-C3 双模</span>
+              <span class="soft-tag">草稿自动防丢</span>
+            </div>
+          </article>
+
+          <article class="bento-card privacy-strip span-12 reveal" style="--stagger: 0ms;">
+            <div class="privacy-left">
+              <div class="bento-icon is-emerald" style="margin-bottom:10px;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <h3 class="bento-title">纯离线零网络权限，开源透明</h3>
+              <p class="bento-text">Manifest 中显式移除 <code>android.permission.INTERNET</code> 并经 <code>aapt2</code> 打包校验：无需账号、零云端上报、不依赖 GPS 定位；无障碍保活锚点严格禁读任何窗口内容，全部源码 MIT 开源。</p>
+            </div>
+            <div class="privacy-pills">
+              <div class="privacy-pill cascade-item" style="--ci: 0;">
+                <div class="privacy-pill-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                <div>零网络权限<span>物理级断网运行</span></div>
+              </div>
+              <div class="privacy-pill cascade-item" style="--ci: 1;">
+                <div class="privacy-pill-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+                <div>全栈 MIT 开源<span>含 Mac / ESP32 模板</span></div>
+              </div>
+              <div class="privacy-pill cascade-item" style="--ci: 2;">
+                <div class="privacy-pill-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg></div>
+                <div>零隐私无障碍<span>禁读任何屏幕内容</span></div>
+              </div>
+              <div class="privacy-pill cascade-item" style="--ci: 3;">
+                <div class="privacy-pill-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+                <div>编辑草稿防丢<span>自动暂存与 JSON 备份</span></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download-section" id="download">
+      <div class="container">
+        <img class="download-app-icon reveal reveal-spring" style="--stagger: 0ms;" data-app-icon alt="BLE中心 App 图标" />
+        <h2 class="download-title reveal" style="--stagger: 110ms;">装这一个，守护手机、随身物与每一处空间。</h2>
+        <p class="download-sub reveal" style="--stagger: 200ms;">纯离线零网络权限、MIT 开源透明；附一键 ADB 满血放权脚本、macOS 空间信标守护与 ESP32-C3 固件模板。</p>
+
+        <div class="download-block centered reveal" style="--stagger: 300ms;">
+          <button type="button" class="btn-primary" data-download="direct">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" />
+            </svg>
+            <span>立即下载 Android 版</span>
+          </button>
+
+          <div class="download-meta tabular-nums">
+            <span data-bind="versionTag">v1.0.1</span>
+            <span class="sep">·</span>
+            <span data-bind="fileSize">43 MB</span>
+            <span class="sep">·</span>
+            <span data-bind="minAndroid">Android 10.0+</span>
+            <span class="sep">·</span>
+            <span>正式签名 APK</span>
+          </div>
+
+          <div class="backup-row">
+            <span>下载较慢？</span>
+            <button type="button" class="backup-link" data-download="backup">使用备用直链下载</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>© <span id="yearNow">2026</span> BLE中心 BLECenter · Young</div>
+      <div class="footer-links">
+        <a data-hub-link href="#" rel="noopener noreferrer">返回作品集</a>
+        <a data-github-link href="#" target="_blank" rel="noopener noreferrer">GitHub 开源</a>
+        <span>当前版本 <strong data-bind="versionTag">v1.0.1</strong></span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="wechatModal" class="wechat-modal" role="dialog" aria-modal="true" aria-labelledby="wechatModalTitle">
+    <div class="wechat-modal-card">
+      <h3 id="wechatModalTitle">请在系统浏览器中下载 ↗</h3>
+      <p>微信 / QQ 内置浏览器会拦截 Android 安装包下载。请点击右上角 <strong>「···」</strong>，选择 <strong>「在默认浏览器打开」</strong> 即可顺畅下载。</p>
+      <button type="button" id="wechatModalClose" class="wechat-modal-close">我知道了</button>
+    </div>
+  </div>
+
+  <script>
+    const APP_CONFIG = {
+      version: '1.0.1',
+      fileSize: '43 MB',
+      minAndroid: 'Android 10.0+',
+      hubUrl: 'https://develop.fanghai.xyz',
+      githubUrl: 'https://github.com/zbytju/BLECenter',
+      directUrl: 'https://github.com/zbytju/BLECenter/releases/download/v1.0.1/BLECenter-v1.0.1-release.apk',
+      backupUrl: 'https://trans.fanghai.xyz/d/9rsTMrGCk6oOaWVT'
+    };
+
+    (function initBindings() {
+      const bindings = { versionTag: 'v' + APP_CONFIG.version, fileSize: APP_CONFIG.fileSize, minAndroid: APP_CONFIG.minAndroid };
+      document.querySelectorAll('[data-bind]').forEach(function (el) {
+        const key = el.getAttribute('data-bind');
+        if (bindings[key]) el.textContent = bindings[key];
+      });
+      document.querySelectorAll('[data-hub-link]').forEach(function (el) { el.href = APP_CONFIG.hubUrl; });
+      document.querySelectorAll('[data-github-link]').forEach(function (el) { el.href = APP_CONFIG.githubUrl; });
+      const iconLink = document.querySelector('link[rel="icon"]');
+      if (iconLink && iconLink.href) {
+        document.querySelectorAll('img[data-app-icon]').forEach(function (img) { img.src = iconLink.href; });
+      }
+      const yearEl = document.getElementById('yearNow');
+      if (yearEl) yearEl.textContent = String(Math.max(2026, new Date().getFullYear()));
+    })();
+
+    let toastTimer = null;
+    function showToast(message, duration) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = message;
+      el.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, duration || 3200);
+    }
+
+    const isInAppBrowser = /MicroMessenger|QQ\//i.test(navigator.userAgent || '');
+    const wechatBanner = document.getElementById('wechatBanner');
+    const wechatModal = document.getElementById('wechatModal');
+    const wechatModalClose = document.getElementById('wechatModalClose');
+    if (isInAppBrowser && wechatBanner) wechatBanner.classList.add('is-visible');
+    if (wechatModal && wechatModalClose) {
+      wechatModalClose.addEventListener('click', function () { wechatModal.classList.remove('is-open'); });
+      wechatModal.addEventListener('click', function (e) { if (e.target === wechatModal) wechatModal.classList.remove('is-open'); });
+    }
+
+    function triggerDownload(channel) {
+      if (isInAppBrowser && wechatModal) { wechatModal.classList.add('is-open'); return; }
+      const url = (channel === 'backup' ? APP_CONFIG.backupUrl : APP_CONFIG.directUrl || '').trim();
+      if (!url) { showToast('下载链接尚未配置'); return; }
+      showToast((channel === 'backup' ? '正在从备用直链下载' : '正在从 GitHub Releases 下载') + '（v' + APP_CONFIG.version + '）...');
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+    document.querySelectorAll('[data-download]').forEach(function (btn) {
+      btn.addEventListener('click', function () { triggerDownload(btn.getAttribute('data-download')); });
+    });
+
+    // Interactive Mockup Controls
+    const phoneToast = document.getElementById('phoneToast');
+    let phoneToastTimer = null;
+    function showPhoneToast(msg) {
+      if (!phoneToast) return;
+      phoneToast.textContent = msg;
+      phoneToast.classList.add('is-show');
+      clearTimeout(phoneToastTimer);
+      phoneToastTimer = setTimeout(function () { phoneToast.classList.remove('is-show'); }, 2600);
+    }
+
+    function switchPhoneView(viewKey) {
+      document.querySelectorAll('.p-view').forEach(function (v) { v.classList.toggle('is-active', v.getAttribute('data-view') === viewKey); });
+      document.querySelectorAll('.p-nav-btn').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-nav') === viewKey); });
+      document.querySelectorAll('[data-goto-view]').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-goto-view') === viewKey); });
+    }
+    document.querySelectorAll('.p-nav-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchPhoneView(btn.getAttribute('data-nav')); });
+    });
+    document.querySelectorAll('[data-goto-view]').forEach(function (btn) {
+      btn.addEventListener('click', function () { switchPhoneView(btn.getAttribute('data-goto-view')); });
+    });
+
+    let inSafeZone = true;
+    function toggleSceneDemo() {
+      switchPhoneView('hub');
+      inSafeZone = !inSafeZone;
+      const card = document.getElementById('hubHeroCard');
+      const badge = document.getElementById('hubBadge');
+      const dot = document.getElementById('hubDot');
+      const badgeText = document.getElementById('hubBadgeText');
+      const title = document.getElementById('hubTitle');
+      const summary = document.getElementById('hubSummary');
+      const wifiDot = document.getElementById('hubWifiDot');
+      const wifiText = document.getElementById('hubWifiText');
+      const caseSub = document.getElementById('hubCaseSub');
+      const itemVal = document.getElementById('hubItemVal');
+      const itemSub = document.getElementById('hubItemSub');
+      const rollVal = document.getElementById('hubRollVal');
+      const rollSub = document.getElementById('hubRollSub');
+      const netBadge = document.getElementById('phoneNetBadge');
+      const btn = document.getElementById('toggleSceneBtn');
+      const topBtn = document.getElementById('toggleSceneTopBtn');
+      const deskTag = document.getElementById('spaceDeskTag');
+      const bagTag = document.getElementById('itemBagTag');
+
+      if (inSafeZone) {
+        if (card) card.classList.remove('is-alert');
+        if (badge) badge.className = 'p-badge';
+        if (dot) dot.className = 'p-dot-live';
+        if (badgeText) badgeText.textContent = '统一守护 · 安全空间在场';
+        if (title) title.textContent = '在场：桌面空间锚点';
+        if (summary) summary.textContent = 'Shizuku 已静默开 Wi-Fi · 随身物品与合盖耳机盒自动豁免';
+        if (wifiDot) wifiDot.className = 'p-pill-dot';
+        if (wifiText) wifiText.textContent = 'Wi-Fi 开 · Office-5G';
+        if (caseSub) { caseSub.className = 'p-mini-s'; caseSub.textContent = '安全空间豁免'; }
+        if (itemVal) itemVal.textContent = '3 / 3 在身';
+        if (itemSub) { itemSub.className = 'p-mini-s'; itemSub.textContent = '钥匙 · 背包 · 工牌'; }
+        if (rollVal) rollVal.textContent = '待命触发';
+        if (rollSub) { rollSub.className = 'p-mini-s'; rollSub.textContent = '离开即 5s 复核'; }
+        if (netBadge) netBadge.textContent = 'Wi-Fi · 96%';
+        if (btn) btn.textContent = '模拟离开空间 → 关 Wi-Fi 并出门点名';
+        if (topBtn) topBtn.textContent = '演示离场点名';
+        if (deskTag) { deskTag.className = 'p-status-tag'; deskTag.textContent = '在场 -57'; }
+        if (bagTag) { bagTag.className = 'p-status-tag'; bagTag.textContent = '在身'; }
+        showPhoneToast('返回安全空间 → Shizuku 已静默开启 Wi-Fi');
+      } else {
+        if (card) card.classList.add('is-alert');
+        if (badge) badge.className = 'p-badge is-amber';
+        if (dot) dot.className = 'p-dot-live is-amber';
+        if (badgeText) badgeText.textContent = '离场点名预警 · 已切 5G';
+        if (title) title.textContent = '已离开：桌面空间锚点';
+        if (summary) summary.textContent = 'Shizuku 已静默关 Wi-Fi · 5s 高频点名发现【通勤背包】未随身！';
+        if (wifiDot) wifiDot.className = 'p-pill-dot is-amber';
+        if (wifiText) wifiText.textContent = 'Wi-Fi 关 · 5G 数据';
+        if (caseSub) { caseSub.className = 'p-mini-s'; caseSub.textContent = '外出全时守护中'; }
+        if (itemVal) itemVal.textContent = '2 / 3 在身';
+        if (itemSub) { itemSub.className = 'p-mini-s is-amber'; itemSub.textContent = '缺：通勤背包'; }
+        if (rollVal) rollVal.textContent = '缺少 1 件';
+        if (rollSub) { rollSub.className = 'p-mini-s is-amber'; rollSub.textContent = '已耳机内 TTS 提醒'; }
+        if (netBadge) netBadge.textContent = '5G · 96%';
+        if (btn) btn.textContent = '模拟返回空间 → 静默开 Wi-Fi';
+        if (topBtn) topBtn.textContent = '演示返场连网';
+        if (deskTag) { deskTag.className = 'p-status-tag is-muted'; deskTag.textContent = '已离场'; }
+        if (bagTag) { bagTag.className = 'p-status-tag is-amber'; bagTag.textContent = '遗落桌面'; }
+        showPhoneToast('⚠️ 离开桌面点名：缺少【通勤背包】');
+      }
+    }
+    ['toggleSceneBtn', 'toggleSceneTopBtn'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', toggleSceneDemo);
+    });
+
+    // Interactive Proximity Radar Slider
+    const radarSlider = document.getElementById('radarSlider');
+    if (radarSlider) {
+      radarSlider.addEventListener('input', function () {
+        const rssi = Number(radarSlider.value);
+        const meters = Math.max(0.1, Math.min(25, Math.pow(10, (-59 - rssi) / 24)));
+        const distText = meters < 1 ? Math.round(meters * 100) + ' cm' : meters.toFixed(1) + ' m';
+        let tier = '信号微弱（较远）';
+        let pulse = '震动：慢速提示';
+        if (rssi >= -55) { tier = '就在手边'; pulse = '震动：极速脉冲'; }
+        else if (rssi >= -65) { tier = '非常近'; pulse = '震动：高频脉冲'; }
+        else if (rssi >= -76) { tier = '较近'; pulse = '震动：中频脉冲'; }
+        else if (rssi >= -85) { tier = '较远'; pulse = '震动：低频脉冲'; }
+        const dbmEl = document.getElementById('radarDbm');
+        const distEl = document.getElementById('radarDist');
+        const fbEl = document.getElementById('radarFeedback');
+        if (dbmEl) dbmEl.textContent = rssi + ' dBm';
+        if (distEl) distEl.textContent = '约 ' + distText + ' · ' + tier;
+        if (fbEl) fbEl.textContent = pulse;
+      });
+    }
+
+    // Apple Keynote Non-Linear Motion
+    (function initAppleMotion() {
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          document.documentElement.classList.add('hero-entered');
+          if (!reducedMotion) {
+            const heroBtn = document.getElementById('heroPrimaryBtn');
+            if (heroBtn) {
+              setTimeout(function () {
+                heroBtn.classList.add('sheen-run');
+                setTimeout(function () { heroBtn.classList.remove('sheen-run'); }, 1200);
+              }, 1150);
+            }
+          }
+        });
+      });
+      const revealEls = document.querySelectorAll('.reveal');
+      if (!reducedMotion && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); }
+          });
+        }, { threshold: 0.1, rootMargin: '0px 0px -48px 0px' });
+        revealEls.forEach(function (el) { observer.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('is-in'); });
+      }
+      if (reducedMotion) return;
+      const tiltLayer = document.getElementById('phoneTiltLayer');
+      const isFinePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      if (tiltLayer && isFinePointer) {
+        tiltLayer.addEventListener('pointermove', function (e) {
+          const rect = tiltLayer.getBoundingClientRect();
+          const x = (e.clientX - rect.left) / rect.width - 0.5;
+          const y = (e.clientY - rect.top) / rect.height - 0.5;
+          tiltLayer.style.transform = 'rotateX(' + (-y * 8).toFixed(2) + 'deg) rotateY(' + (x * 9).toFixed(2) + 'deg)';
+        });
+        tiltLayer.addEventListener('pointerleave', function () {
+          tiltLayer.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        });
+      }
+      const parallaxEl = document.getElementById('mockupParallax');
+      if (parallaxEl) {
+        let ticking = false;
+        window.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            const y = Math.min(window.scrollY || 0, 700);
+            parallaxEl.style.transform = 'translate3d(0, ' + (y * -0.055).toFixed(2) + 'px, 0)';
+            ticking = false;
+          });
+        }, { passive: true });
+      }
+    })();
+  </script>
+  <script defer src="/assets/tech-fx.js?v=882a21ec"></script>
+</body>
+</html>
