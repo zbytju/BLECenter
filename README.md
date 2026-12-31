@@ -5,7 +5,7 @@
 **BLE中心（`com.blecenter.app`）** 将手机蓝牙防丢、耳机盒双轨守护、空间锚点无感控网、通用 iBeacon/Eddystone 随身物品防丢、空间×随身跨模块联动（安全空间豁免与离场自动点名）以及近场寻物雷达六大能力深度融合进一个精简高效的 Android 中枢应用中。
 
 - **包名**：`com.blecenter.app`
-- **当前版本**：`v1.0.0`（`versionCode = 10000` · `minSdk = 29` · `targetSdk = 35`）
+- **当前版本**：`v1.0.1`（`versionCode = 10001` · `minSdk = 29` · `targetSdk = 35`）
 - **技术栈**：Kotlin · Jetpack Compose (Material 3) · Coroutines · DataStore Preferences · WorkManager · Shizuku API (`13.1.5`) · AIDL
 
 ---

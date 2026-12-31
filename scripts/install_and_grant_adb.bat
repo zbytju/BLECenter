@@ -3,7 +3,7 @@ chcp 65001 >nul
 setlocal enabledelayedexpansion
 set PKG=com.blecenter.app
 set APK_PATH=%~1
-if "%APK_PATH%"=="" set APK_PATH=%~dp0..\app\build\outputs\apk\release\BLECenter-v1.0.0-release.apk
+if "%APK_PATH%"=="" set APK_PATH=%~dp0..\app\build\outputs\apk\release\BLECenter-v1.0.1-release.apk
 
 echo ============================================================
 echo   BLE中心 (BLECenter) · Windows 一键安装与满血 ADB 放权

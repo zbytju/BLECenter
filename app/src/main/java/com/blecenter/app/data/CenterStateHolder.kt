@@ -18,6 +18,7 @@ object CenterStateHolder {
     @Volatile var onStartNearbyBleDiscovery: (() -> Unit)? = null
     @Volatile var onStopNearbyBleDiscovery: (() -> Unit)? = null
     @Volatile var onBindShizukuNow: (() -> Unit)? = null
+    @Volatile var onRefreshShizukuStatus: (() -> Unit)? = null
     @Volatile var onDiagnoseBluetoothStack: (() -> Unit)? = null
     @Volatile var onTestWifiSwitch: ((Boolean) -> Unit)? = null
     @Volatile var onForceSpaceProbeNow: (() -> Unit)? = null

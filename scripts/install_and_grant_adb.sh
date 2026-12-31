@@ -4,9 +4,12 @@ set -euo pipefail
 PKG="com.blecenter.app"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
-APK_PATH="${1:-${PROJECT_DIR}/app/build/outputs/apk/release/BLECenter-v1.0.0-release.apk}"
-if [ ! -f "${APK_PATH}" ]; then
-  APK_PATH="${PROJECT_DIR}/app/build/outputs/apk/debug/BLECenter-v1.0.0-debug.apk"
+APK_PATH="${1:-}"
+if [ -z "${APK_PATH}" ]; then
+  APK_PATH="$(ls -t "${PROJECT_DIR}/app/build/outputs/apk/release/"BLECenter-v*-release.apk 2>/dev/null | head -n 1 || true)"
+fi
+if [ -z "${APK_PATH}" ] || [ ! -f "${APK_PATH}" ]; then
+  APK_PATH="$(ls -t "${PROJECT_DIR}/app/build/outputs/apk/debug/"BLECenter-v*-debug.apk 2>/dev/null | head -n 1 || true)"
 fi
 
 echo "============================================================"

@@ -24,6 +24,9 @@ class ShizukuBleCenterManager(
     private var bindingInProgress: Boolean = false
 
     @Volatile
+    private var bindStartedAtMs: Long = 0L
+
+    @Volatile
     var currentStatus: ShizukuStatus = ShizukuStatus.NOT_INSTALLED
         private set
 
@@ -150,8 +153,13 @@ class ShizukuBleCenterManager(
             updateStatus(ShizukuStatus.BOUND)
             return
         }
+        val now = System.currentTimeMillis()
+        if (bindingInProgress && (now - bindStartedAtMs) >= BIND_TIMEOUT_MS) {
+            bindingInProgress = false
+        }
         if (bindingInProgress || !hasPermission()) return
         bindingInProgress = true
+        bindStartedAtMs = now
         updateStatus(ShizukuStatus.AUTHORIZED)
         runCatching {
             Shizuku.bindUserService(userServiceArgs, serviceConnection)
@@ -172,13 +180,26 @@ class ShizukuBleCenterManager(
 
     fun isBound(): Boolean = service?.asBinder()?.pingBinder() == true
 
+    private fun ensureBoundServiceWait(): IShizukuBleCenterService? {
+        service?.takeIf { runCatching { it.asBinder().pingBinder() }.getOrDefault(false) }?.let { return it }
+        service = null
+        val st = refreshStatus()
+        if (st == ShizukuStatus.AUTHORIZED) {
+            bindServiceIfPossible()
+            repeat(10) {
+                runCatching { Thread.sleep(150L) }
+                service?.takeIf { runCatching { it.asBinder().pingBinder() }.getOrDefault(false) }?.let { return it }
+            }
+        }
+        return null
+    }
+
     // ---- Wi-Fi Operations ----
 
     fun setWifiEnabled(enabled: Boolean): Pair<Boolean, String> {
-        val svc = service
-        if (svc == null || !svc.asBinder().pingBinder()) {
-            refreshStatus()
-            return false to "Shizuku 未绑定或已掉线"
+        val svc = ensureBoundServiceWait()
+        if (svc == null) {
+            return false to "Shizuku 未就绪（${currentStatus.label}）"
         }
         return runCatching {
             val res = svc.setWifiEnabled(enabled) ?: "ERR:null"
@@ -191,10 +212,9 @@ class ShizukuBleCenterManager(
     }
 
     fun reconnectWifi(preferredSsid: String = ""): Pair<Boolean, String> {
-        val svc = service
-        if (svc == null || !svc.asBinder().pingBinder()) {
-            refreshStatus()
-            return false to "Shizuku 未绑定"
+        val svc = ensureBoundServiceWait()
+        if (svc == null) {
+            return false to "Shizuku 未就绪（${currentStatus.label}）"
         }
         return runCatching {
             val res = svc.reconnectWifi(preferredSsid) ?: "ERR:null"
@@ -211,7 +231,7 @@ class ShizukuBleCenterManager(
         if (!svc.asBinder().pingBinder()) return null
         val summary = runCatching { svc.getWifiStatusSummary() }.getOrNull().orEmpty()
         if (summary.isBlank() || summary.startsWith("ERR:")) return null
-        val m = SSID_REGEX.find(summary) ?: return null
+        val m = CONNECTED_TO_SSID_REGEX.find(summary) ?: SSID_REGEX.find(summary) ?: return null
         val ssid = m.groupValues[1].trim().removeSurrounding("\"")
         return ssid.takeIf { it.isNotBlank() && !it.equals("<unknown ssid>", ignoreCase = true) }
     }
@@ -240,6 +260,8 @@ class ShizukuBleCenterManager(
 
     companion object {
         private const val SHIZUKU_PERMISSION_REQUEST_CODE = 1018
+        private const val BIND_TIMEOUT_MS = 12_000L
+        private val CONNECTED_TO_SSID_REGEX = Regex("""connected to "([^"]+)"""", RegexOption.IGNORE_CASE)
         private val SSID_REGEX = Regex("""SSID:\s*"?([^",\r\n]+)"?""")
     }
 }

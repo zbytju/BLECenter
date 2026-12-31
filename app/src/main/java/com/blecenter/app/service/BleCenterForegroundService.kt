@@ -150,6 +150,8 @@ class BleCenterForegroundService : Service() {
     @Volatile private var expectedWifiToggleTarget: Boolean? = null
     @Volatile private var spaceRescanBoostUntilMs: Long = 0L
     private var prevShizukuBound: Boolean = false
+    private var lastShizukuRefreshMs: Long = 0L
+    private var lastShizukuFailNoticeMs: Long = 0L
     private var cachedWifiSsidFromShizuku: String? = null
     private var lastWifiSsidQueryMs: Long = 0L
 
@@ -464,6 +466,14 @@ class BleCenterForegroundService : Service() {
         val wifiEnabled = SystemContextHelper.isWifiEnabled(this)
         val wifiInternet = SystemContextHelper.isWifiInternetValidated(this)
 
+        // Periodically refresh Shizuku status/binding when needed and not yet bound
+        val needsShizuku = (settings.enableSpaceWifiControl && settings.enabledWifiSpaceAnchors().isNotEmpty()) ||
+            (settings.enableRssiMonitor && settings.enableRssiShizukuChannel)
+        if (needsShizuku && !shizukuManager.isBound() && (now - lastShizukuRefreshMs >= 15_000L)) {
+            lastShizukuRefreshMs = now
+            shizukuManager.refreshStatus()
+        }
+
         // Periodically refresh Wi-Fi SSID (Shizuku fallback works without Location permission)
         if (wifiEnabled && (now - lastWifiSsidQueryMs >= 8_000L)) {
             lastWifiSsidQueryMs = now
@@ -644,6 +654,7 @@ class BleCenterForegroundService : Service() {
             activeSpaceNames = activeSpaceNames,
             wifiDecisionState = wifiDecision.presenceState,
             wifiEnabled = wifiEnabled,
+            shizukuStatus = shizukuManager.currentStatus,
             itemStatuses = itemStatuses,
             casePhase = caseUi.phase
         )
@@ -862,6 +873,16 @@ class BleCenterForegroundService : Service() {
             spaceWifiEngine.recordWifiSwitchFailedDueToShizuku(enable)
             app.eventLogRepository.add(LogCategory.SHIZUKU, "$actionText 失败（待 Shizuku 恢复自动补切）", msg)
             updateWifiSummary("$actionText 失败：$msg")
+            val nowMs = System.currentTimeMillis()
+            if (settings.notifyOnShizukuDrop && (nowMs - lastShizukuFailNoticeMs >= 10 * 60_000L)) {
+                lastShizukuFailNoticeMs = nowMs
+                CenterNotificationHelper.showSystemNotice(
+                    this,
+                    CenterNotificationHelper.NOTIF_ID_SHIZUKU_DROP,
+                    "BLE中心 · ${actionText}失败（Shizuku 未就绪）",
+                    "已识别空间变化，但当前 Shizuku 为「${shizukuManager.currentStatus.label}」。重启或授权 Shizuku 并打开一次 BLE中心 后将自动补切 Wi-Fi。"
+                )
+            }
         }
     }
 
@@ -1517,6 +1538,7 @@ class BleCenterForegroundService : Service() {
             reconcileUnifiedBleScanner(currentSettings, BluetoothDeviceInspector.isBluetoothEnabled(this), System.currentTimeMillis())
         }
         CenterStateHolder.onBindShizukuNow = { shizukuManager.requestPermissionOrBind() }
+        CenterStateHolder.onRefreshShizukuStatus = { shizukuManager.refreshStatus() }
         CenterStateHolder.onDiagnoseBluetoothStack = {
             scope.launch {
                 CenterStateHolder.update { it.copy(isRunningShizukuDiagnostic = true) }
@@ -1596,9 +1618,11 @@ class BleCenterForegroundService : Service() {
     private fun handleShizukuStatusChanged(status: ShizukuStatus) {
         CenterStateHolder.update { it.copy(shizukuStatus = status) }
         if (status == ShizukuStatus.BOUND) {
+            lastShizukuFailNoticeMs = 0L
             CenterNotificationHelper.cancelSystemNotice(this, CenterNotificationHelper.NOTIF_ID_SHIZUKU_DROP)
             app.eventLogRepository.add(LogCategory.SHIZUKU, "Shizuku 统一子进程已就绪", "Wi-Fi 静默控网 + 蓝牙底层 BQR 通道已连通")
             prevShizukuBound = true
+            scope.launch { runCatching { tickAllSubsystems() } }
         } else if (prevShizukuBound && currentSettings.notifyOnShizukuDrop) {
             prevShizukuBound = false
             app.eventLogRepository.add(LogCategory.SHIZUKU, "Shizuku 连接断开", status.label)
@@ -1630,6 +1654,7 @@ class BleCenterForegroundService : Service() {
         activeSpaceNames: List<String>,
         wifiDecisionState: SpacePresenceState,
         wifiEnabled: Boolean,
+        shizukuStatus: ShizukuStatus,
         itemStatuses: List<LiveTrackedItemStatus>,
         casePhase: CaseGuardPhase
     ) {
@@ -1643,14 +1668,22 @@ class BleCenterForegroundService : Service() {
             else -> "BLE中心 · 统一守护运行中"
         }
         val spaceLabel = if (activeSpaceNames.isNotEmpty()) "在【${activeSpaceNames.first()}】" else wifiDecisionState.label
+        val needsShizuku = (settings.enableSpaceWifiControl && settings.enabledWifiSpaceAnchors().isNotEmpty()) ||
+            (settings.enableRssiMonitor && settings.enableRssiShizukuChannel)
+        val shizukuWarnTag = if (needsShizuku && shizukuStatus != ShizukuStatus.BOUND) {
+            if (shizukuStatus == ShizukuStatus.UNAUTHORIZED) " · Shizuku待授权" else " · Shizuku未连"
+        } else ""
         val nearItems = itemStatuses.count { it.phase == com.blecenter.app.data.ItemGuardPhase.PROTECTED_NEAR }
         val body = buildString {
             append("手机:$connectedWatchedCount/$totalWatchedCount")
-            append(" · 空间:$spaceLabel(Wi-Fi:${if (wifiEnabled) "开" else "关"})")
+            append(" · 空间:$spaceLabel(Wi-Fi:${if (wifiEnabled) "开" else "关"}$shizukuWarnTag)")
             if (itemStatuses.isNotEmpty()) append(" · 物品:${nearItems}/${itemStatuses.size}在身")
             if (casePhase != CaseGuardPhase.DISABLED) append(" · 耳机盒:${casePhase.label}")
         }
-        val flags = (if (settings.isArmed) 1 else 0) or (if (hasAlarm) 2 else 0) or (if (hasCountdown) 4 else 0)
+        val flags = (if (settings.isArmed) 1 else 0) or
+            (if (hasAlarm) 2 else 0) or
+            (if (hasCountdown) 4 else 0) or
+            (shizukuStatus.ordinal shl 4)
         if (title == lastNotifTitle && body == lastNotifBody && flags == lastNotifFlags) return
 
         lastNotifTitle = title

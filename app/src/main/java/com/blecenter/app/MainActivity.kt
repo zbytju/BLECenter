@@ -76,6 +76,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        CenterStateHolder.onRefreshShizukuStatus?.invoke()
+    }
+
     private fun requestEssentialRuntimePermissions() {
         val perms = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

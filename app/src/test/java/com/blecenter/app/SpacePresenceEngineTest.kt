@@ -85,4 +85,24 @@ class SpacePresenceEngineTest {
         val afterCall = engine.evaluate(s, snap(20_000L, detected = false, wifiOn = true, inCall = false))
         assertTrue(afterCall.commands.any { it is SpaceWifiCommand.TurnWifiOff })
     }
+
+    @Test
+    fun deferredWifiOn_recoversImmediatelyWhenShizukuReconnects() {
+        val engine = SpaceWifiDecisionEngine()
+        val s = baseSettings()
+
+        // Enter space while Shizuku is disconnected -> TurnWifiOn is emitted, fails, and gets queued
+        val enterRes = engine.evaluate(s, snap(1_000L, detected = true, wifiOn = false, shizukuHealthy = false))
+        assertEquals(SpacePresenceState.PRESENT, enterRes.presenceState)
+        assertTrue(enterRes.commands.any { it is SpaceWifiCommand.TurnWifiOn })
+        engine.recordWifiSwitchFailedDueToShizuku(targetWifiEnabled = true)
+
+        // While Shizuku stays unhealthy, do not spam TurnWifiOn
+        val stillDown = engine.evaluate(s, snap(5_000L, detected = true, wifiOn = false, shizukuHealthy = false))
+        assertTrue(stillDown.commands.none { it is SpaceWifiCommand.TurnWifiOn })
+
+        // As soon as Shizuku recovers while still present & Wi-Fi off -> immediately emits TurnWifiOn!
+        val recovered = engine.evaluate(s, snap(9_000L, detected = true, wifiOn = false, shizukuHealthy = true))
+        assertTrue(recovered.commands.any { it is SpaceWifiCommand.TurnWifiOn })
+    }
 }
